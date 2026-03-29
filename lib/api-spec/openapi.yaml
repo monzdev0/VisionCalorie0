@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: CalorieVision API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User management
+  - name: analyze
+    description: Food image analysis
+  - name: fitness
+    description: Fitness calculations and workout plans
+  - name: payments
+    description: Stripe payment processing
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,133 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /users/me:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get or create current user by session ID
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /analyze:
+    post:
+      operationId: analyzeFood
+      tags: [analyze]
+      summary: Analyze a food image and return nutrition info
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeFoodRequest"
+      responses:
+        "200":
+          description: Nutrition analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeFoodResponse"
+        "402":
+          description: Payment required - limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /fitness/calculate:
+    post:
+      operationId: calculateFitness
+      tags: [fitness]
+      summary: Calculate BMI and TDEE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FitnessCalculateRequest"
+      responses:
+        "200":
+          description: BMI and TDEE results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FitnessCalculateResponse"
+
+  /fitness/workout:
+    post:
+      operationId: generateWorkout
+      tags: [fitness]
+      summary: Generate a personalized workout plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkoutRequest"
+      responses:
+        "200":
+          description: Generated workout plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutResponse"
+
+  /payments/create-checkout:
+    post:
+      operationId: createCheckoutSession
+      tags: [payments]
+      summary: Create a Stripe checkout session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCheckoutRequest"
+      responses:
+        "200":
+          description: Checkout session URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateCheckoutResponse"
+
+  /payments/webhook:
+    post:
+      operationId: stripeWebhook
+      tags: [payments]
+      summary: Handle Stripe webhook events
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Webhook received
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +167,225 @@ components:
       required:
         - status
 
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        sessionId:
+          type: string
+        tier:
+          type: string
+          enum: [free, limited, unlimited]
+        analysisCount:
+          type: integer
+        monthlyAnalysisCount:
+          type: integer
+        stripeCustomerId:
+          type: string
+          nullable: true
+        stripeSubscriptionId:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - sessionId
+        - tier
+        - analysisCount
+        - monthlyAnalysisCount
+        - createdAt
+
+    AnalyzeFoodRequest:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+        sessionId:
+          type: string
+      required:
+        - imageBase64
+        - sessionId
+
+    AnalyzeFoodResponse:
+      type: object
+      properties:
+        dishName:
+          type: string
+        calories:
+          type: integer
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+        confidence:
+          type: string
+        analysisCount:
+          type: integer
+        analysisLimit:
+          type: integer
+          nullable: true
+      required:
+        - dishName
+        - calories
+        - protein
+        - carbs
+        - fat
+        - confidence
+        - analysisCount
+
+    FitnessCalculateRequest:
+      type: object
+      properties:
+        weight:
+          type: number
+        height:
+          type: number
+        age:
+          type: integer
+        sex:
+          type: string
+          enum: [male, female]
+        goal:
+          type: string
+          enum: [lose_weight, gain_muscle, define]
+      required:
+        - weight
+        - height
+        - age
+        - sex
+        - goal
+
+    FitnessCalculateResponse:
+      type: object
+      properties:
+        bmi:
+          type: number
+        bmiCategory:
+          type: string
+        tdee:
+          type: integer
+        recommendedCalories:
+          type: integer
+        goal:
+          type: string
+      required:
+        - bmi
+        - bmiCategory
+        - tdee
+        - recommendedCalories
+        - goal
+
+    WorkoutRequest:
+      type: object
+      properties:
+        weight:
+          type: number
+        height:
+          type: number
+        age:
+          type: integer
+        sex:
+          type: string
+          enum: [male, female]
+        goal:
+          type: string
+          enum: [lose_weight, gain_muscle, define]
+        workoutType:
+          type: string
+          enum: [calisthenics, gym]
+      required:
+        - weight
+        - height
+        - age
+        - sex
+        - goal
+        - workoutType
+
+    WorkoutExercise:
+      type: object
+      properties:
+        nome:
+          type: string
+        series:
+          type: string
+        repeticoes:
+          type: string
+      required:
+        - nome
+        - series
+        - repeticoes
+
+    WorkoutDay:
+      type: object
+      properties:
+        dia:
+          type: string
+        foco:
+          type: string
+        exercicios:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkoutExercise"
+      required:
+        - dia
+        - foco
+        - exercicios
+
+    WorkoutResponse:
+      type: object
+      properties:
+        tipo_treino:
+          type: string
+        frequencia_semanal:
+          type: string
+        objetivo:
+          type: string
+        treino:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkoutDay"
+      required:
+        - tipo_treino
+        - frequencia_semanal
+        - objetivo
+        - treino
+
+    CreateCheckoutRequest:
+      type: object
+      properties:
+        plan:
+          type: string
+          enum: [limited, unlimited]
+        sessionId:
+          type: string
+        successUrl:
+          type: string
+        cancelUrl:
+          type: string
+      required:
+        - plan
+        - sessionId
+        - successUrl
+        - cancelUrl
+
+    CreateCheckoutResponse:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+        - url
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+      required:
+        - error

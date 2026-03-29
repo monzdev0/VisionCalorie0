@@ -1,0 +1,20 @@
+packages:
+  "framer-motion": "For elegant page transitions and micro-animations"
+  "react-dropzone": "For handling image drag-and-drop seamlessly"
+  "uuid": "For generating reliable unique session IDs"
+  "clsx": "For conditional class merging"
+  "tailwind-merge": "For merging tailwind classes safely"
+  "@hookform/resolvers": "For Zod form validation"
+  "react-hook-form": "For managing complex fitness calculation forms"
+
+images:
+  - path: "artifacts/calorie-vision/public/images/hero-food-abstract.png"
+    description: "Abstract elegant 3D composition of healthy food elements (avocado, salmon, eggs), minimalist, soft studio lighting, floating on a clean background, Apple design style, dark mode compatible"
+    aspect_ratio: "16:9"
+  - path: "artifacts/calorie-vision/public/images/workout-abstract.png"
+    description: "Minimalist abstract 3D geometric shapes representing fitness, strength, and balance, clean studio lighting, premium luxury feel, dark mode compatible"
+    aspect_ratio: "16:9"
+
+notes:
+  - Uses @workspace/api-client-react for TanStack Query hooks.
+  - Generates sessionId locally using uuid and stores in localStorage.

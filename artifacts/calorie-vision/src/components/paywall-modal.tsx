@@ -105,7 +105,7 @@ export function PaywallModal({ isOpen, onClose, sessionId }: PaywallModalProps) 
                     </div>
                     
                     <ul className="space-y-3 mb-8 flex-1">
-                      {['Análises de imagens ILIMITADAS', 'Tudo do plano Limitado', 'Geração de treinos personalizados', 'Suporte prioritário'].map((feature, i) => (
+                      {['Análises de imagens ILIMITADAS', 'Tudo do plano Limitado', 'Suporte prioritário'].map((feature, i) => (
                         <li key={i} className="flex items-start gap-2 text-sm text-foreground">
                           <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                           <span>{feature}</span>

@@ -94,3 +94,26 @@ Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHea
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+
+### `artifacts/calorie-vision` (`@workspace/calorie-vision`)
+
+CalorieVision SaaS app — React + Vite frontend at `/`.
+
+Features:
+- AI food photo analysis (OpenAI gpt-5.2 Vision) → calories + macros
+- Fitness tab: BMI/TDEE calculator + AI personalized workout plans (Calisthenics or Gym)
+- Freemium: 3 free analyses, then paywall modal with 2 Stripe subscription plans
+- Dark/light mode, mobile-first, drag-and-drop upload
+
+### `lib/integrations-openai-ai-server` (`@workspace/integrations-openai-ai-server`)
+
+Server-side OpenAI client using Replit AI Integrations proxy (no user API key needed). Uses `AI_INTEGRATIONS_OPENAI_BASE_URL` and `AI_INTEGRATIONS_OPENAI_API_KEY` env vars.
+
+## Stripe Integration (PENDING)
+
+Stripe payments are implemented but not yet connected. To activate:
+1. Connect a Stripe account via the Replit integrations panel, OR
+2. Add `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` as environment secrets manually.
+
+The webhook endpoint is at `POST /api/payments/webhook`.
+Plans: Plano Limitado (R$39,90/mês, 20 analyses) and Plano Ilimitado (R$59,90/mês, unlimited).

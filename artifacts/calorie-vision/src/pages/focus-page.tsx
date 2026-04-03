@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, Check, Timer, Coffee, RotateCcw, Play, Pause, BookOpen, ListTodo, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Trash2, Check, Timer, Coffee, RotateCcw, Play, Pause, BookOpen, ListTodo, ChevronDown, ChevronUp, Lock, AlertTriangle, Brain } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFeatureGate } from "@/hooks/use-feature-gate";
+import { PaywallModal } from "@/components/paywall-modal";
+import { useSession } from "@/hooks/use-session";
 
 type Task = {
   id: string;
@@ -46,6 +49,10 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 }
 
 export default function FocusPage() {
+  const sessionId = useSession();
+  const gate = useFeatureGate("focus");
+  const [showPaywall, setShowPaywall] = useState(false);
+
   const [tasks, setTasks] = useState<Task[]>(() => loadFromStorage("focus_tasks", []));
   const [newTask, setNewTask] = useState("");
   const [mode, setMode] = useState<TimerMode>("work");
@@ -70,6 +77,14 @@ export default function FocusPage() {
     if (intervalRef.current) clearInterval(intervalRef.current);
   }, []);
 
+  const handleToggleTimer = () => {
+    if (!running && gate.hasReachedLimit) {
+      setShowPaywall(true);
+      return;
+    }
+    setRunning((r) => !r);
+  };
+
   useEffect(() => {
     if (running) {
       intervalRef.current = setInterval(() => {
@@ -78,7 +93,12 @@ export default function FocusPage() {
             clearInterval(intervalRef.current!);
             setRunning(false);
             if (mode === "work") {
-              setSessions((s: number) => s + 1);
+              const newSessions = sessions + 1;
+              setSessions(newSessions);
+              gate.increment();
+              if (gate.uses + 1 >= gate.limit) {
+                setTimeout(() => setShowPaywall(true), 800);
+              }
             }
             return 0;
           }
@@ -129,6 +149,73 @@ export default function FocusPage() {
         </p>
       </div>
 
+      {/* Usage Banner */}
+      <AnimatePresence>
+        {gate.hasReachedLimit ? (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+            className="bg-destructive/10 border border-destructive/30 rounded-2xl p-4 flex items-center justify-between gap-4"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-destructive/10 rounded-full text-destructive shrink-0">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-bold text-sm text-destructive">Sessões gratuitas esgotadas</p>
+                <p className="text-sm text-muted-foreground">Você usou suas 3 sessões grátis. Não quebre sua sequência — assine agora.</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowPaywall(true)}
+              className="shrink-0 text-xs font-bold bg-destructive text-destructive-foreground px-3 py-1.5 rounded-full hover:bg-destructive/90 transition-colors"
+            >
+              Ver planos
+            </button>
+          </motion.div>
+        ) : gate.isWarning ? (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+            className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-center justify-between gap-4"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-amber-500/10 rounded-full text-amber-500 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-bold text-sm text-amber-600 dark:text-amber-400">Última sessão gratuita! ⚡</p>
+                <p className="text-sm text-muted-foreground">Conclua esta sessão e assine para manter sua produtividade.</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowPaywall(true)}
+              className="shrink-0 text-xs font-bold border border-amber-500/50 text-amber-600 dark:text-amber-400 px-3 py-1.5 rounded-full hover:bg-amber-500/10 transition-colors"
+            >
+              Ver planos
+            </button>
+          </motion.div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+            className="bg-primary/5 border border-primary/20 rounded-2xl p-3.5 flex items-center justify-between"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-primary/10 rounded-full text-primary shrink-0">
+                <Brain className="w-4 h-4" />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Sessões gratuitas: <span className="font-bold text-foreground">{gate.remaining} de {gate.limit}</span> restantes
+              </p>
+            </div>
+            <button
+              onClick={() => setShowPaywall(true)}
+              className="shrink-0 text-xs font-bold text-primary hover:underline"
+            >
+              Fazer upgrade
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Pomodoro Timer */}
       <div className="bg-card rounded-[2rem] p-6 md:p-8 shadow-xl shadow-black/5 border border-border/50">
         <div className="flex justify-center gap-2 mb-8">
@@ -176,18 +263,37 @@ export default function FocusPage() {
               <RotateCcw className="w-4 h-4" />
             </button>
             <button
-              onClick={() => setRunning((r) => !r)}
-              className="w-20 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all active:scale-[0.97]"
+              onClick={handleToggleTimer}
+              className={cn(
+                "w-20 h-14 rounded-2xl flex items-center justify-center shadow-lg transition-all active:scale-[0.97]",
+                gate.hasReachedLimit && !running
+                  ? "bg-muted text-muted-foreground cursor-not-allowed"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-primary/25"
+              )}
             >
-              {running ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 translate-x-0.5" />}
+              {gate.hasReachedLimit && !running
+                ? <Lock className="w-5 h-5" />
+                : running
+                  ? <Pause className="w-6 h-6" />
+                  : <Play className="w-6 h-6 translate-x-0.5" />
+              }
             </button>
-            <div className="w-11 h-11 rounded-full border border-border/50 flex items-center justify-center text-muted-foreground text-xs font-bold flex-col gap-0">
+            <div className="w-11 h-11 rounded-full border border-border/50 flex flex-col items-center justify-center text-muted-foreground">
               <Coffee className="w-4 h-4" />
-              <span className="text-[10px]">{sessions}</span>
+              <span className="text-[10px] font-bold">{sessions}</span>
             </div>
           </div>
 
-          {sessions > 0 && (
+          {gate.hasReachedLimit && (
+            <button
+              onClick={() => setShowPaywall(true)}
+              className="text-sm font-semibold text-primary hover:underline"
+            >
+              Assinar para continuar →
+            </button>
+          )}
+
+          {!gate.hasReachedLimit && sessions > 0 && (
             <p className="text-sm text-muted-foreground">
               {sessions} sessão{sessions > 1 ? "ões" : ""} concluída{sessions > 1 ? "s" : ""} hoje 🔥
             </p>
@@ -201,9 +307,9 @@ export default function FocusPage() {
           { icon: BookOpen, label: "Estudo", desc: "25 + 5 min", action: () => switchMode("work") },
           { icon: Timer, label: "Sprint", desc: "25 min foco", action: () => switchMode("work") },
           { icon: Coffee, label: "Descanso", desc: "Pausa longa", action: () => switchMode("longbreak") },
-        ].map((item) => (
+        ].map((item, idx) => (
           <button
-            key={item.label}
+            key={idx}
             onClick={item.action}
             className="bg-card border border-border/50 rounded-2xl p-4 text-left hover:bg-muted/30 hover:border-primary/30 transition-all"
           >
@@ -285,7 +391,10 @@ export default function FocusPage() {
             >
               {showCompleted ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               <span>{completed.length} concluída{completed.length > 1 ? "s" : ""}</span>
-              <span className="ml-auto text-xs hover:text-destructive" onClick={(e) => { e.stopPropagation(); clearCompleted(); }}>
+              <span
+                className="ml-auto text-xs hover:text-destructive"
+                onClick={(e) => { e.stopPropagation(); clearCompleted(); }}
+              >
                 Limpar concluídas
               </span>
             </button>
@@ -316,6 +425,15 @@ export default function FocusPage() {
           </div>
         )}
       </div>
+
+      {sessionId && (
+        <PaywallModal
+          isOpen={showPaywall}
+          onClose={() => setShowPaywall(false)}
+          sessionId={sessionId}
+          source="focus"
+        />
+      )}
     </div>
   );
 }

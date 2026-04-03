@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Dumbbell, Loader2, ChevronRight, Utensils, Activity, AlertCircle, Flame, Leaf } from "lucide-react";
+import { Dumbbell, Loader2, ChevronRight, Utensils, Activity, AlertCircle, Flame, Leaf, Lock, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFeatureGate } from "@/hooks/use-feature-gate";
+import { PaywallModal } from "@/components/paywall-modal";
+import { useSession } from "@/hooks/use-session";
 
 type Goal = "lose_weight" | "gain_muscle" | "define";
 type Sex = "male" | "female";
@@ -62,6 +65,10 @@ const BMI_COLOR = (cat: string) => {
 };
 
 export default function FitnessPage() {
+  const sessionId = useSession();
+  const gate = useFeatureGate("fitness");
+  const [showPaywall, setShowPaywall] = useState(false);
+
   const [weight, setWeight] = useState("");
   const [height, setHeight] = useState("");
   const [age, setAge] = useState("");
@@ -76,6 +83,12 @@ export default function FitnessPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (gate.hasReachedLimit) {
+      setShowPaywall(true);
+      return;
+    }
+
     setError(null);
     setPlan(null);
     setLoading(true);
@@ -99,6 +112,11 @@ export default function FitnessPage() {
       if (!res.ok) throw new Error("Erro ao gerar treino");
       const data = await res.json();
       setPlan(data);
+      gate.increment();
+
+      if (gate.uses + 1 >= gate.limit) {
+        setTimeout(() => setShowPaywall(true), 1500);
+      }
     } catch {
       setError("Não foi possível gerar seu plano. Tente novamente.");
     } finally {
@@ -116,6 +134,73 @@ export default function FitnessPage() {
           Preencha seus dados e receba um plano personalizado com treino e alimentação.
         </p>
       </div>
+
+      {/* Usage Banner */}
+      <AnimatePresence>
+        {gate.hasReachedLimit ? (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+            className="bg-destructive/10 border border-destructive/30 rounded-2xl p-4 flex items-center justify-between gap-4"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-destructive/10 rounded-full text-destructive shrink-0">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-bold text-sm text-destructive">Planos gratuitos esgotados</p>
+                <p className="text-sm text-muted-foreground">Você usou seus 3 planos grátis. Assine para continuar sua evolução.</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowPaywall(true)}
+              className="shrink-0 text-xs font-bold bg-destructive text-destructive-foreground px-3 py-1.5 rounded-full hover:bg-destructive/90 transition-colors"
+            >
+              Ver planos
+            </button>
+          </motion.div>
+        ) : gate.isWarning ? (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+            className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-center justify-between gap-4"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-amber-500/10 rounded-full text-amber-500 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-bold text-sm text-amber-600 dark:text-amber-400">Último plano gratuito! 🔥</p>
+                <p className="text-sm text-muted-foreground">Aproveite agora — depois disso você precisará de um plano.</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowPaywall(true)}
+              className="shrink-0 text-xs font-bold border border-amber-500/50 text-amber-600 dark:text-amber-400 px-3 py-1.5 rounded-full hover:bg-amber-500/10 transition-colors"
+            >
+              Ver planos
+            </button>
+          </motion.div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+            className="bg-primary/5 border border-primary/20 rounded-2xl p-3.5 flex items-center justify-between"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-primary/10 rounded-full text-primary shrink-0">
+                <Dumbbell className="w-4 h-4" />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Plano gratuito: <span className="font-bold text-foreground">{gate.remaining} de {gate.limit}</span> planos restantes
+              </p>
+            </div>
+            <button
+              onClick={() => setShowPaywall(true)}
+              className="shrink-0 text-xs font-bold text-primary hover:underline"
+            >
+              Fazer upgrade
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="bg-card rounded-[2rem] p-6 md:p-8 shadow-xl shadow-black/5 border border-border/50 space-y-6">
@@ -220,13 +305,18 @@ export default function FitnessPage() {
 
         <button
           type="submit"
-          disabled={!isValid || loading}
+          disabled={!isValid || loading || gate.hasReachedLimit}
           className="w-full py-3.5 rounded-xl font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           {loading ? (
             <>
               <Loader2 className="w-5 h-5 animate-spin" />
               Gerando seu plano...
+            </>
+          ) : gate.hasReachedLimit ? (
+            <>
+              <Lock className="w-5 h-5" />
+              Desbloqueie para continuar
             </>
           ) : (
             <>
@@ -397,6 +487,15 @@ export default function FitnessPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {sessionId && (
+        <PaywallModal
+          isOpen={showPaywall}
+          onClose={() => setShowPaywall(false)}
+          sessionId={sessionId}
+          source="fitness"
+        />
+      )}
     </div>
   );
 }

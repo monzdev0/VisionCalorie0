@@ -233,10 +233,11 @@ export default function AnalysisPage() {
       )}
 
       {sessionId && (
-        <PaywallModal 
-          isOpen={showPaywall} 
-          onClose={() => setShowPaywall(false)} 
-          sessionId={sessionId} 
+        <PaywallModal
+          isOpen={showPaywall}
+          onClose={() => setShowPaywall(false)}
+          sessionId={sessionId}
+          source="food"
         />
       )}
     </div>

@@ -4,6 +4,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/layout";
 import AnalysisPage from "@/pages/analysis-page";
+import FitnessPage from "@/pages/fitness-page";
+import FocusPage from "@/pages/focus-page";
 import NotFound from "@/pages/not-found";
 import { useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -38,6 +40,8 @@ function AppContent() {
     <Layout>
       <Switch>
         <Route path="/" component={AnalysisPage} />
+        <Route path="/treinos" component={FitnessPage} />
+        <Route path="/foco" component={FocusPage} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

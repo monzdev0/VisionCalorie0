@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Camera, Moon, Sun, Monitor } from "lucide-react";
+import { Camera, Moon, Sun, Monitor, Dumbbell, Brain } from "lucide-react";
 import { useTheme } from "@/hooks/use-theme";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/", label: "Análise", icon: Camera },
+    { href: "/treinos", label: "Treinos", icon: Dumbbell },
+    { href: "/foco", label: "Foco", icon: Brain },
   ];
 
   return (

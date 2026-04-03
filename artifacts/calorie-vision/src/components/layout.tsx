@@ -1,12 +1,17 @@
 import { Link, useLocation } from "wouter";
-import { Camera, Moon, Sun, Monitor, Dumbbell, Brain } from "lucide-react";
+import { Camera, Moon, Sun, Monitor, Dumbbell, Brain, LogIn, LogOut, User, LayoutDashboard } from "lucide-react";
 import { useTheme } from "@/hooks/use-theme";
+import { useAuth } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { AuthModal } from "@/components/auth-modal";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { theme, setTheme } = useTheme();
+  const { user, logout, isCeo, isLoading } = useAuth();
+  const [authOpen, setAuthOpen] = useState(false);
 
   const cycleTheme = () => {
     if (theme === "light") setTheme("dark");
@@ -52,7 +57,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
             <button 
               onClick={cycleTheme}
               className="p-2 rounded-full hover:bg-muted transition-colors outline-none text-muted-foreground hover:text-foreground"
@@ -60,6 +65,43 @@ export function Layout({ children }: { children: React.ReactNode }) {
             >
               {theme === "light" ? <Sun className="w-5 h-5" /> : theme === "dark" ? <Moon className="w-5 h-5" /> : <Monitor className="w-5 h-5" />}
             </button>
+
+            {!isLoading && (
+              user ? (
+                <div className="flex items-center gap-2">
+                  {isCeo && (
+                    <Link href="/admin" className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-semibold hover:bg-amber-500/20 transition-colors">
+                      <LayoutDashboard className="w-3.5 h-3.5" />
+                      Admin
+                    </Link>
+                  )}
+                  <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted/70 border border-border/50">
+                    <User className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm font-medium text-foreground max-w-[120px] truncate">{user.name}</span>
+                    {user.tier !== "free" && (
+                      <span className="text-[10px] font-bold uppercase bg-primary/10 text-primary px-1.5 py-0.5 rounded-full">
+                        {user.tier === "unlimited" ? "Pro" : "Plus"}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    onClick={logout}
+                    className="p-2 rounded-full hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                    title="Sair"
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setAuthOpen(true)}
+                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+                >
+                  <LogIn className="w-4 h-4" />
+                  <span className="hidden sm:inline">Entrar</span>
+                </button>
+              )
+            )}
           </div>
         </div>
       </header>
@@ -88,8 +130,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </Link>
             );
           })}
+          {!isLoading && !user && (
+            <button
+              onClick={() => setAuthOpen(true)}
+              className="flex flex-col items-center gap-1 p-2 min-w-[80px] rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+            >
+              <LogIn className="w-6 h-6" />
+              <span className="text-[10px] font-medium">Entrar</span>
+            </button>
+          )}
+          {isCeo && (
+            <Link href="/admin" className="flex flex-col items-center gap-1 p-2 min-w-[80px] rounded-xl text-amber-500 hover:bg-muted/50 transition-colors">
+              <LayoutDashboard className="w-6 h-6" />
+              <span className="text-[10px] font-medium">Admin</span>
+            </Link>
+          )}
         </div>
       </nav>
+
+      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
   );
 }

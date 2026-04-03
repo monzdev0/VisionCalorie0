@@ -102,8 +102,24 @@ CalorieVision SaaS app — React + Vite frontend at `/`.
 Features:
 - AI food photo analysis (OpenAI gpt-5.2 Vision) → calories + macros
 - Fitness tab: BMI/TDEE calculator + AI personalized workout plans (Calisthenics or Gym)
+- Pomodoro focus timer (25/50/90 min modes) + persistent localStorage checklist
 - Freemium: 3 free analyses, then paywall modal with 2 Stripe subscription plans
 - Dark/light mode, mobile-first, drag-and-drop upload
+- **Auth system**: email/password registration + login with JWT (30-day tokens)
+  - CEO account: `kaualucasrodrigues440@gmail.com` → role=ceo, tier=unlimited
+  - Auth context: `src/hooks/use-auth.tsx` (AuthProvider, useAuth hook)
+  - Token stored in localStorage as `cv_token`; auto-attached to API calls via `setAuthTokenGetter`
+  - Login/Register modal: `src/components/auth-modal.tsx`
+- **History**: food analyses and workout plans saved to DB when authenticated
+- **Admin dashboard**: `/admin` route (CEO-only) — revenue, subscribers, usage stats
+
+Auth-related API routes (all under `/api`):
+- `POST /api/auth/register` — email/password registration
+- `POST /api/auth/login` — returns JWT token
+- `GET /api/auth/me` — returns current user (requires auth)
+- `GET /api/history/analyses` — user's food analysis history (requires auth)
+- `GET /api/history/workouts` — user's workout plan history (requires auth)
+- `GET /api/admin/dashboard` — CEO-only dashboard data
 
 ### `lib/integrations-openai-ai-server` (`@workspace/integrations-openai-ai-server`)
 

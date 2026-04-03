@@ -6,7 +6,9 @@ import { Layout } from "@/components/layout";
 import AnalysisPage from "@/pages/analysis-page";
 import FitnessPage from "@/pages/fitness-page";
 import FocusPage from "@/pages/focus-page";
+import AdminPage from "@/pages/admin-page";
 import NotFound from "@/pages/not-found";
+import { AuthProvider } from "@/hooks/use-auth";
 import { useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -23,7 +25,6 @@ function AppContent() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Handle Stripe success redirect
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get("success") === "true") {
       toast({
@@ -31,7 +32,6 @@ function AppContent() {
         description: "Seu plano foi atualizado com sucesso. Aproveite!",
         className: "bg-primary text-primary-foreground border-none",
       });
-      // Clean URL
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, [toast]);
@@ -42,6 +42,7 @@ function AppContent() {
         <Route path="/" component={AnalysisPage} />
         <Route path="/treinos" component={FitnessPage} />
         <Route path="/foco" component={FocusPage} />
+        <Route path="/admin" component={AdminPage} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
@@ -52,10 +53,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <AppContent />
-        </WouterRouter>
-        <Toaster />
+        <AuthProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <AppContent />
+          </WouterRouter>
+          <Toaster />
+        </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );

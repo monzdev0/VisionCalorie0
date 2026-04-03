@@ -1,9 +1,11 @@
 import { Router, type IRouter } from "express";
 import { openai } from "../lib/openai.js";
+import { db, workoutPlansTable } from "@workspace/db";
+import { optionalAuth } from "../middlewares/auth-middleware.js";
 
 const router: IRouter = Router();
 
-router.post("/fitness/workout", async (req, res) => {
+router.post("/fitness/workout", optionalAuth, async (req, res) => {
   const { weight, height, age, sex, goal, workoutType } = req.body;
 
   if (!weight || !height || !age || !sex || !goal || !workoutType) {
@@ -79,6 +81,20 @@ IMPORTANTE: Crie um treino realista com 4-5 dias de treino e 2-3 dias de descans
     const content = response.choices[0]?.message?.content ?? "{}";
     const cleaned = content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
     const parsed = JSON.parse(cleaned);
+
+    if (req.user) {
+      await db.insert(workoutPlansTable).values({
+        userId: req.user.userId,
+        goal,
+        workoutType,
+        weight: parseFloat(weight),
+        height: parseFloat(height),
+        age: parseInt(age),
+        sex,
+        planData: JSON.stringify(parsed),
+      });
+    }
+
     res.json(parsed);
   } catch {
     res.status(500).json({ error: "Erro ao gerar plano de treino", code: "AI_ERROR" });

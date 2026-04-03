@@ -5,6 +5,10 @@ import { z } from "zod/v4";
 export const usersTable = pgTable("users", {
   id: serial("id").primaryKey(),
   sessionId: text("session_id").notNull().unique(),
+  email: text("email").unique(),
+  passwordHash: text("password_hash"),
+  name: text("name"),
+  role: text("role").notNull().default("user"),
   tier: text("tier").notNull().default("free"),
   analysisCount: integer("analysis_count").notNull().default(0),
   monthlyAnalysisCount: integer("monthly_analysis_count").notNull().default(0),
